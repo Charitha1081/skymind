@@ -78,7 +78,7 @@ python evaluate_search.py                                   # search recall on e
 
 ### Measured results (November 2026)
 
-All 116 questions, three made-up companies, two kinds of corpus: 105 with a section to find and 11 that should find nothing.
+All 116 questions (104 answerable, 12 unanswerable), three made-up companies, two kinds of corpus. In this search report one unanswerable question, "How much does the Enterprise plan cost?", counts as a question with a section to find, because its section is the one that explains why there is no answer ("this assistant does not quote Enterprise prices"). So search is scored on 105 questions with a section to find and 11 that should find nothing; `evaluate_search.py` below counts the same 116 as 104 and 12.
 
 **Search** (`evaluate.py search --tune`, offline apart from Gemini embeddings for hybrid):
 
@@ -88,7 +88,7 @@ All 116 questions, three made-up companies, two kinds of corpus: 105 with a sect
 | bm25 | 85% | 90% | 73% (8/11) |
 | **hybrid (bm25 + embeddings)** | **93%** | **98%** | **73% (8/11)** |
 
-Hybrid finds the right section more often and refuses off-topic questions as well as BM25, so it is the default whenever GEMINI_API_KEY is set. Its advantage grew from 5 points on the product FAQ alone to 8 points once the handbook was added: it fixed every handbook miss caused by different wording ("paid" vs "Pay", "grandmother" vs "grandparent", "stressed" vs "counseling", "shoes" vs "steel-toe boots", "apartment" vs "home"). The similarity threshold `EMBED_MIN_SIM = 0.62` is still the best balance (0.55 finds one more answer but refuses only 36% of off-topic questions). Only 11 questions test refusals, so each one is worth 9 points.
+Hybrid finds the right section more often and refuses off-topic questions as well as BM25, so it is the default whenever GEMINI_API_KEY is set (`SEARCH_METHOD` in `settings.py`); without a key, new bots use BM25. Every answer run reported below used BM25. Its advantage grew from 5 points on the product FAQ alone to 8 points once the handbook was added: it fixed every handbook miss caused by different wording ("paid" vs "Pay", "grandmother" vs "grandparent", "stressed" vs "counseling", "shoes" vs "steel-toe boots", "apartment" vs "home"). The similarity threshold `EMBED_MIN_SIM = 0.62` is still the best balance (0.55 finds one more answer but refuses only 36% of off-topic questions). Only 11 questions test refusals, so each one is worth 9 points.
 
 BM25 per corpus (`python evaluate_search.py <bot>`):
 
@@ -235,7 +235,7 @@ Seventeen suites, none of which touch the network or make paid calls:
 
 ## What happens when a question arrives
 
-1. Retrieve: find the sections of that company's documents that best match the question (BM25 by default).
+1. Retrieve: find the sections of that company's documents that best match the question (hybrid search when GEMINI_API_KEY is set, otherwise BM25; the live demo has no Gemini key, so it uses BM25).
 2. Route: easy questions go to the cheap model. A question goes to the strong model when it is long, contains code, or shows enough signs of difficulty, meaning it asks for reasoning, asks several things at once, or describes a situation with numbers to work through. The answer says why (`route_reason`).
 3. Budget guard: once a bot has used its monthly LLM budget, the strong model is paused and everything goes to the cheap model.
 4. Answer from the retrieved sections only. If the answer isn't in the documents, the bot says so.
@@ -359,7 +359,7 @@ Interactive docs: http://localhost:8000/docs
 | LLM_PROVIDER | auto | Default provider for new bots: Claude if ANTHROPIC_API_KEY is set, else Gemini if GEMINI_API_KEY is set, else mock |
 | ANTHROPIC_API_KEY, GEMINI_API_KEY, OLLAMA_URL | (empty) | Turn on Claude, Gemini, Ollama |
 | CHEAP_MODEL / STRONG_MODEL | claude-haiku-5-5 / claude-sonnet-5-5 | Claude models (Gemini and Ollama have their own, see "Any AI model") |
-| SEARCH_METHOD | bm25 | Default search for new bots: `bm25`, `keyword` or `hybrid` |
+| SEARCH_METHOD | `hybrid` if GEMINI_API_KEY is set, otherwise `bm25` | Default search for new bots: `bm25`, `keyword` or `hybrid` |
 | EMBED_MODEL / EMBED_DIM | gemini-embedding-001 / 768 | Embedding model and vector size for hybrid search (needs GEMINI_API_KEY) |
 | WEB_LOOKUPS_PER_HOUR | 30 | Website lookups per bot per hour (each Claude web search costs $0.01) |
 | FIX_LIMIT_PER_HOUR | 10 | Suggest fix runs per bot per hour |
