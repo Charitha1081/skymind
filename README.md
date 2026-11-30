@@ -235,7 +235,7 @@ Seventeen suites, none of which touch the network or make paid calls:
 
 ## What happens when a question arrives
 
-1. Retrieve: find the sections of that company's documents that best match the question (hybrid search when GEMINI_API_KEY is set, otherwise BM25; the live demo has no Gemini key, so it uses BM25).
+1. Retrieve: find the sections of that company's documents that best match the question (hybrid search when GEMINI_API_KEY is set, otherwise BM25).
 2. Route: easy questions go to the cheap model. A question goes to the strong model when it is long, contains code, or shows enough signs of difficulty, meaning it asks for reasoning, asks several things at once, or describes a situation with numbers to work through. The answer says why (`route_reason`).
 3. Budget guard: once a bot has used its monthly LLM budget, the strong model is paused and everything goes to the cheap model.
 4. Answer from the retrieved sections only. If the answer isn't in the documents, the bot says so.
